@@ -1311,6 +1311,7 @@ export default function App() {
     setSeedCoffee(coffee);
     navigate("builder");
   };
+  
 
   const availableCoffees = useMemo(() => data.coffees.filter((coffee) => coffee.available), [data.coffees]);
   const cartCount = data.cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -1320,9 +1321,19 @@ export default function App() {
     <div className="app">
       <header className="site-header">
         <button className="brand" onClick={() => navigate("home")}>
-          <span className="brand-mark">CE</span>
-          <span><strong>COFFEE EDIT</strong><small>YOUR COFFEE. YOUR RULES.</small></span>
+                  <img
+          src="/logo.png"
+          alt="Coffee Edit Logo"
+          style={{
+            width: "100px",
+            height: "100px",
+            padding: 0,
+            objectFit: "contain"
+          }}
+        />
+          <span><strong>THE COFFEE EDIT</strong><small>COFFEE THAT FITS YOU</small></span>
         </button>
+        
         <nav className="main-nav">
           {nav.map(([value, label]) => (
             <button className={page === value ? "active" : ""} key={value} onClick={() => navigate(value)}>
