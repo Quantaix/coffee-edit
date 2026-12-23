@@ -239,8 +239,8 @@ function Builder({
       selectedBeanIds.length > 0
         ? selectedBeanIds
         : beanIds.filter(
-            (id) => data.ingredients.find((ingredient) => ingredient.id === id)?.available,
-          ).slice(0, 1);
+          (id) => data.ingredients.find((ingredient) => ingredient.id === id)?.available,
+        ).slice(0, 1);
     targetBeanIds.forEach((id) => {
       nextSelected[id] = balanced?.grams || 18;
     });
@@ -287,8 +287,8 @@ function Builder({
         selectedBeanIds.length > 0
           ? selectedBeanIds
           : beanIds.filter(
-              (id) => data.ingredients.find((ingredient) => ingredient.id === id)?.available,
-            ).slice(0, 1);
+            (id) => data.ingredients.find((ingredient) => ingredient.id === id)?.available,
+          ).slice(0, 1);
       return {
         ...current,
         ...Object.fromEntries(targetBeanIds.map((id) => [id, level.grams])),
@@ -450,7 +450,7 @@ function Builder({
           <p className="eyebrow">Live recipe</p>
           <h2>{name}</h2>
           <div className="cup-visual">
-            <span>CE</span>
+            <img className="cup-visual-logo" src="/logo.png" alt="Coffee Edit Logo" />
           </div>
           <div className="recipe-meta">
             <span>{size}</span>
@@ -598,7 +598,9 @@ function CartPage({
           <div className="cart-items">
             {data.cart.map((item) => (
               <article className="cart-item" key={item.id}>
-                <div className="cart-thumb">CE</div>
+                <div className="cart-thumb">
+                  <img className="cart-thumb-logo" src="/logo.png" alt="Coffee Edit Logo" />
+                </div>
                 <div className="cart-copy">
                   <h3>{item.name}</h3>
                   <p>
@@ -1267,6 +1269,14 @@ export default function App() {
   const [page, setPage] = useState<Page>(routeFromHash);
   const [seedCoffee, setSeedCoffee] = useState<Coffee | null>(null);
   const [toast, setToast] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -1312,7 +1322,7 @@ export default function App() {
     setSeedCoffee(coffee);
     navigate("builder");
   };
-  
+
 
   const availableCoffees = useMemo(() => data.coffees.filter((coffee) => coffee.available), [data.coffees]);
   const cartCount = data.cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -1320,21 +1330,16 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="site-header">
+      <header className={`site-header${scrolled ? " scrolled" : ""}`}>
         <button className="brand" onClick={() => navigate("home")}>
-                  <img
-          src="/logo.png"
-          alt="Coffee Edit Logo"
-          style={{
-            width: "100px",
-            height: "100px",
-            padding: 0,
-            objectFit: "contain"
-          }}
-        />
+          <img
+            className="brand-logo"
+            src="/logo.png"
+            alt="Coffee Edit Logo"
+          />
           <span><strong>THE COFFEE EDIT</strong><small>COFFEE THAT FITS YOU</small></span>
         </button>
-        
+
         <nav className="main-nav">
           {nav.map(([value, label]) => (
             <button className={page === value ? "active" : ""} key={value} onClick={() => navigate(value)}>
@@ -1416,7 +1421,7 @@ export default function App() {
       {page === "admin" && <Admin data={data} updateData={updateData} />}
 
       <footer className="site-footer">
-        <div className="brand"><span className="brand-mark">CE</span><span><strong>COFFEE EDIT</strong><small>YOUR COFFEE. YOUR RULES.</small></span></div>
+        <div className="brand"><img className="brand-logo footer-logo" src="/logo_footer.png" alt="Coffee Edit Logo" /><span><strong>THE COFFEE EDIT</strong><small>YOUR COFFEE. YOUR RULES.</small></span></div>
         <p>Made around your taste, down to the last detail.</p>
         <button onClick={() => navigate("admin")}>Open Admin Dashboard</button>
       </footer>
