@@ -131,7 +131,9 @@ const houseMenu: Omit<Coffee, "image">[] = [
   { id: "cold-brew", name: "Cold Brew", description: "Slow-steeped, naturally sweet and exceptionally smooth.", price: 420, sizes: ["Regular", "Large"], recipe: recipe(["house", 20]), available: true },
 ];
 
-const housePhotos = new Map(houseMenu.map(({ id }) => [id, `/coffees/${id}.jpg`]));
+const housePhotos = new Map(
+  houseMenu.map(({ id }) => [id, `/coffees/${id}.jpg`])
+);
 
 export const withHousePhoto = (coffee: Coffee): Coffee => {
   const photo = housePhotos.get(coffee.id);
