@@ -191,24 +191,36 @@ function CoffeeCard({
 function Builder({
   data,
   seedCoffee,
+  editingItem,
   onAdd,
+  onSaveEdit,
+  onCancelEdit,
 }: {
   data: AppData;
   seedCoffee: Coffee | null;
+  editingItem: CartItem | null;
   onAdd: (item: CartItem) => void;
+  onSaveEdit: (item: CartItem) => void;
+  onCancelEdit: () => void;
 }) {
-  const [name, setName] = useState(seedCoffee?.name || "My Coffee Edit");
-  const [basePrice, setBasePrice] = useState(seedCoffee?.price || 160);
-  const [size, setSize] = useState(seedCoffee?.sizes[0] || "Regular");
+  const [name, setName] = useState(editingItem?.name || seedCoffee?.name || "My Coffee Edit");
+  const [basePrice, setBasePrice] = useState(editingItem?.basePrice ?? seedCoffee?.price ?? 160);
+  const [size, setSize] = useState(editingItem?.size || seedCoffee?.sizes[0] || "Regular");
   const [preparation, setPreparation] = useState(
-    seedCoffee?.name.toLowerCase().includes("iced") || seedCoffee?.name.toLowerCase().includes("cold")
-      ? "Iced"
-      : "Hot",
+    editingItem?.preparation ||
+      (seedCoffee?.name.toLowerCase().includes("iced") || seedCoffee?.name.toLowerCase().includes("cold")
+        ? "Iced"
+        : "Hot"),
   );
-  const [foam, setFoam] = useState("Silky");
+  const [foam, setFoam] = useState(editingItem?.foam || "Silky");
   const [strength, setStrength] = useState(data.strengthLevels[1]?.name || "Balanced");
   const [ice, setIce] = useState("Regular");
   const [selected, setSelected] = useState<Record<string, number>>(() => {
+    if (editingItem) {
+      return Object.fromEntries(
+        editingItem.ingredients.map((item) => [item.ingredientId, item.quantity]),
+      );
+    }
     if (seedCoffee?.recipe.length) {
       return Object.fromEntries(
         seedCoffee.recipe.map((item) => [item.ingredientId, item.quantity]),
@@ -223,6 +235,26 @@ function Builder({
   });
 
   useEffect(() => {
+    if (editingItem) {
+      setName(editingItem.name);
+      setBasePrice(editingItem.basePrice);
+      setSize(editingItem.size);
+      setPreparation(editingItem.preparation);
+      setFoam(editingItem.foam);
+      const nextSelected = Object.fromEntries(
+        editingItem.ingredients.map((item) => [item.ingredientId, item.quantity]),
+      );
+      const firstSelectedBean = data.ingredients.find(
+        (ingredient) => ingredient.categoryId === "beans" && nextSelected[ingredient.id] !== undefined,
+      );
+      const matchedLevel = firstSelectedBean
+        ? data.strengthLevels.find((level) => level.grams === nextSelected[firstSelectedBean.id])
+        : undefined;
+      setStrength(matchedLevel?.name || data.strengthLevels[1]?.name || "Balanced");
+      setSelected(nextSelected);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setName(seedCoffee?.name || "My Coffee Edit");
     setBasePrice(seedCoffee?.price || 160);
     setSize(seedCoffee?.sizes[0] || "Regular");
@@ -246,7 +278,7 @@ function Builder({
     });
     setSelected(nextSelected);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [seedCoffee, data.strengthLevels, data.ingredients]);
+  }, [seedCoffee, editingItem, data.strengthLevels, data.ingredients]);
 
   const recipeItems = Object.entries(selected)
     .filter(([, quantity]) => quantity > 0)
@@ -324,6 +356,15 @@ function Builder({
               </div>
             </div>
             <div className="control-grid">
+              <Field label="Name your coffee">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="My Coffee Edit"
+                  maxLength={50}
+                />
+              </Field>
               <Field label="Coffee size">
                 <select value={size} onChange={(event) => setSize(event.target.value)}>
                   {["Regular", "Large"].map((option) => (
@@ -448,7 +489,7 @@ function Builder({
 
         <aside className="price-card">
           <p className="eyebrow">Live recipe</p>
-          <h2>{name}</h2>
+          <h2>{name.trim() || "My Coffee Edit"}</h2>
           <div className="cup-visual">
             <img className="cup-visual-logo" src="/logo.png" alt="Coffee Edit Logo" />
           </div>
@@ -489,22 +530,32 @@ function Builder({
           </p>
           <Button
             className="full"
-            onClick={() =>
-              onAdd({
-                id: uid("cart"),
-                name,
+            onClick={() => {
+              const item: CartItem = {
+                id: editingItem ? editingItem.id : uid("cart"),
+                name: name.trim() || "My Coffee Edit",
                 size,
                 preparation,
                 foam,
                 basePrice,
                 ingredients: recipeItems,
                 unitPrice: pricing.total,
-                quantity: 1,
-              })
-            }
+                quantity: editingItem ? editingItem.quantity : 1,
+              };
+              if (editingItem) {
+                onSaveEdit(item);
+              } else {
+                onAdd(item);
+              }
+            }}
           >
-            Add this edit to cart
+            {editingItem ? "Update cart item" : "Add this edit to cart"}
           </Button>
+          {editingItem && (
+            <Button variant="ghost" className="full" onClick={onCancelEdit}>
+              Cancel editing
+            </Button>
+          )}
           <small className="summary-note">Pricing includes each selected ingredient exactly once.</small>
         </aside>
       </div>
@@ -516,13 +567,18 @@ function CartPage({
   data,
   updateData,
   onContinue,
+  onEdit,
 }: {
   data: AppData;
   updateData: (updater: (current: AppData) => AppData) => void;
   onContinue: () => void;
+  onEdit: (item: CartItem) => void;
 }) {
   const [checkout, setCheckout] = useState(false);
   const [confirmed, setConfirmed] = useState<Order | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const toggleExpanded = (id: string) =>
+    setExpandedIds((current) => ({ ...current, [id]: !current[id] }));
   const subtotal = data.cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const delivery = subtotal > 0 ? (subtotal >= 1500 ? 0 : 180) : 0;
 
@@ -596,42 +652,74 @@ function CartPage({
       ) : (
         <div className="cart-layout">
           <div className="cart-items">
-            {data.cart.map((item) => (
-              <article className="cart-item" key={item.id}>
-                <div className="cart-thumb">
-                  <img className="cart-thumb-logo" src="/logo.png" alt="Coffee Edit Logo" />
-                </div>
-                <div className="cart-copy">
-                  <h3>{item.name}</h3>
-                  <p>
-                    {item.size} · {item.preparation} · {item.foam} foam
-                  </p>
-                  <small>
-                    {item.ingredients
-                      .map((recipe) => data.ingredients.find((ingredient) => ingredient.id === recipe.ingredientId)?.name)
-                      .filter(Boolean)
-                      .join(", ") || "Classic recipe"}
-                  </small>
-                </div>
-                <div className="cart-quantity quantity-control">
-                  <button onClick={() => changeQuantity(item.id, -1)}>−</button>
-                  <strong>{item.quantity}</strong>
-                  <button onClick={() => changeQuantity(item.id, 1)}>+</button>
-                </div>
-                <strong>{money(item.unitPrice * item.quantity)}</strong>
-                <button
-                  className="text-danger"
-                  onClick={() =>
-                    updateData((current) => ({
-                      ...current,
-                      cart: current.cart.filter((entry) => entry.id !== item.id),
-                    }))
-                  }
+            {data.cart.map((item) => {
+              const isExpanded = Boolean(expandedIds[item.id]);
+              return (
+                <article
+                  className={`cart-item${isExpanded ? " expanded" : ""}`}
+                  key={item.id}
                 >
-                  Remove
-                </button>
-              </article>
-            ))}
+                  <div className="cart-thumb">
+                    <img className="cart-thumb-logo" src="/logo.png" alt="Coffee Edit Logo" />
+                  </div>
+                  <div className="cart-copy">
+                    <h3>{item.name}</h3>
+                    <p>
+                      {item.size} · {item.preparation} · {item.foam} foam
+                    </p>
+                  </div>
+                  <div className="cart-quantity quantity-control">
+                    <button onClick={() => changeQuantity(item.id, -1)}>−</button>
+                    <strong>{item.quantity}</strong>
+                    <button onClick={() => changeQuantity(item.id, 1)}>+</button>
+                  </div>
+                  <strong>{money(item.unitPrice * item.quantity)}</strong>
+                  <div className="cart-actions">
+                    <button onClick={() => onEdit(item)}>Edit</button>
+                    <button
+                      className="text-danger"
+                      onClick={() =>
+                        updateData((current) => ({
+                          ...current,
+                          cart: current.cart.filter((entry) => entry.id !== item.id),
+                        }))
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  {item.ingredients.length > 0 && (
+                    <button
+                      className="cart-expand-btn"
+                      onClick={() => toggleExpanded(item.id)}
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? "Hide ingredients" : "Show ingredients"}
+                    >
+                      <span className="cart-expand-arrow" />
+                    </button>
+                  )}
+                  {isExpanded && item.ingredients.length > 0 && (
+                    <div className="cart-ingredients-panel">
+                      <ul>
+                        {item.ingredients.map((recipe) => {
+                          const ingredient = data.ingredients.find(
+                            (entry) => entry.id === recipe.ingredientId,
+                          );
+                          return (
+                            <li key={recipe.ingredientId}>
+                              <span>{ingredient ? ingredient.name : recipe.ingredientId}</span>
+                              <span>
+                                {recipe.quantity} {ingredient ? ingredient.unit : ""}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
           <aside className="order-summary panel">
             <p className="eyebrow">Summary</p>
@@ -1109,9 +1197,48 @@ function Admin({
                     </summary>
                     <div className="order-detail">
                       <p><strong>Delivery:</strong> {order.customer.address} · {order.customer.phone}</p>
-                      {order.items.map((item) => (
-                        <p key={item.id}>{item.quantity} × {item.name} ({item.size}, {item.preparation}) — {money(item.unitPrice * item.quantity)}</p>
-                      ))}
+                      {order.customer.notes && (
+                        <p><strong>Notes:</strong> {order.customer.notes}</p>
+                      )}
+                      <div className="order-items-list">
+                        {order.items.map((item) => (
+                          <div className="order-item-card" key={item.id}>
+                            <div className="order-item-head">
+                              <strong>{item.quantity} × {item.name}</strong>
+                              <strong>{money(item.unitPrice * item.quantity)}</strong>
+                            </div>
+                            <p className="order-item-meta">
+                              {item.size} · {item.preparation} · {item.foam} foam
+                            </p>
+                            <ul className="order-item-ingredients">
+                              {item.ingredients.length > 0 ? (
+                                item.ingredients.map((recipe) => {
+                                  const ingredient = data.ingredients.find(
+                                    (entry) => entry.id === recipe.ingredientId,
+                                  );
+                                  return (
+                                    <li key={recipe.ingredientId}>
+                                      {ingredient ? (
+                                        <>
+                                          <span>{ingredient.name}</span>
+                                          <span>{recipe.quantity} {ingredient.unit}</span>
+                                        </>
+                                      ) : (
+                                        <span>{recipe.ingredientId} ({recipe.quantity})</span>
+                                      )}
+                                    </li>
+                                  );
+                                })
+                              ) : (
+                                <li><span>Classic recipe</span></li>
+                              )}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="order-totals-row">
+                        Subtotal {money(order.subtotal)} · Delivery {order.delivery ? money(order.delivery) : "Complimentary"} · <strong>Total {money(order.total)}</strong>
+                      </p>
                     </div>
                   </details>
                 ))}
@@ -1268,6 +1395,7 @@ export default function App() {
   const [data, setData] = useState<AppData>(loadData);
   const [page, setPage] = useState<Page>(routeFromHash);
   const [seedCoffee, setSeedCoffee] = useState<Coffee | null>(null);
+  const [editingCartItem, setEditingCartItem] = useState<CartItem | null>(null);
   const [toast, setToast] = useState("");
   const [scrolled, setScrolled] = useState(false);
 
@@ -1303,6 +1431,21 @@ export default function App() {
     setToast(`${item.name} added to your cart`);
     window.setTimeout(() => setToast(""), 2400);
   };
+  const saveCartEdit = (updated: CartItem) => {
+    updateData((current) => ({
+      ...current,
+      cart: current.cart.map((item) => (item.id === updated.id ? updated : item)),
+    }));
+    setEditingCartItem(null);
+    setToast(`${updated.name} updated in your cart`);
+    window.setTimeout(() => setToast(""), 2400);
+    navigate("cart");
+  };
+  const editCartItem = (item: CartItem) => {
+    setSeedCoffee(null);
+    setEditingCartItem(item);
+    navigate("builder");
+  };
   const addPremade = (coffee: Coffee) => {
     const size = coffee.sizes[0] || "Regular";
     const pricing = calculatePrice(coffee.price, coffee.recipe, data.ingredients, size);
@@ -1319,6 +1462,7 @@ export default function App() {
     });
   };
   const customize = (coffee: Coffee) => {
+    setEditingCartItem(null);
     setSeedCoffee(coffee);
     navigate("builder");
   };
@@ -1361,7 +1505,7 @@ export default function App() {
               <h1>Your coffee.<br /><em>Your rules.</em></h1>
               <p>Build beyond the menu. Choose every bean, pour, pump and finish — with transparent pricing down to the last detail.</p>
               <div className="hero-actions">
-                <Button onClick={() => { setSeedCoffee(null); navigate("builder"); }}>Create your coffee</Button>
+                <Button onClick={() => { setEditingCartItem(null); setSeedCoffee(null); navigate("builder"); }}>Create your coffee</Button>
                 <Button variant="ghost" onClick={() => navigate("coffees")}>Explore the house menu</Button>
               </div>
             </div>
@@ -1416,8 +1560,27 @@ export default function App() {
         </main>
       )}
 
-      {page === "builder" && <Builder data={data} seedCoffee={seedCoffee} onAdd={addToCart} />}
-      {page === "cart" && <CartPage data={data} updateData={updateData} onContinue={() => navigate("coffees")} />}
+      {page === "builder" && (
+        <Builder
+          data={data}
+          seedCoffee={seedCoffee}
+          editingItem={editingCartItem}
+          onAdd={addToCart}
+          onSaveEdit={saveCartEdit}
+          onCancelEdit={() => {
+            setEditingCartItem(null);
+            navigate("cart");
+          }}
+        />
+      )}
+      {page === "cart" && (
+        <CartPage
+          data={data}
+          updateData={updateData}
+          onContinue={() => navigate("coffees")}
+          onEdit={editCartItem}
+        />
+      )}
       {page === "admin" && <Admin data={data} updateData={updateData} />}
 
       <footer className="site-footer">
