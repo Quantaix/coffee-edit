@@ -1342,7 +1342,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <Button variant="secondary" onClick={() => navigate("admin")}>Admin Dashboard</Button>
+        
       </header>
 
       {page === "home" && (
