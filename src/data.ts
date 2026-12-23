@@ -152,6 +152,16 @@ export const makeDefaultData = (): AppData => ({
 export const money = (value: number) =>
   `Rs. ${Math.round(value).toLocaleString("en-PK")}`;
 
+export const unitMoney = (value: number) =>
+  `Rs. ${
+    Number.isInteger(value)
+      ? value.toLocaleString("en-PK")
+      : value.toLocaleString("en-PK", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+  }`;
+
 export const ingredientCost = (ingredient: Ingredient, quantity: number) =>
   ingredient.unit === "fixed" ? ingredient.price : ingredient.price * quantity;
 

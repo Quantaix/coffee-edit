@@ -13,6 +13,7 @@ import {
   defaultStrengthLevels,
   makeDefaultData,
   money,
+  unitMoney,
   withHousePhoto,
 } from "./data";
 
@@ -391,7 +392,7 @@ function Builder({
                           <span>
                             <strong>{ingredient.name}</strong>
                             <small>
-                              {money(ingredient.price)} / {ingredient.unit}
+                              {unitMoney(ingredient.price)} / {ingredient.unit}
                             </small>
                           </span>
                         </button>
@@ -1007,7 +1008,7 @@ function Admin({
                       <article key={ingredient.id}>
                         <div>
                           <strong>{ingredient.name}</strong>
-                          <p>{money(ingredient.price)} per {ingredient.unit}</p>
+                          <p>{unitMoney(ingredient.price)} per {ingredient.unit}</p>
                         </div>
                         <button
                           className={`status-pill ${ingredient.available ? "on" : "off"}`}
@@ -1342,7 +1343,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <Button variant="secondary" onClick={() => navigate("admin")}>Admin Dashboard</Button>
+        {/* <Button variant="secondary" onClick={() => navigate("admin")}>Admin Dashboard</Button> */}
       </header>
 
       {page === "home" && (
