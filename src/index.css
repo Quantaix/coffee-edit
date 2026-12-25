@@ -6,10 +6,13 @@
   --dark: #24160f;
   --caramel: #b87945;
   --latte: #e4ccb0;
-  --cream: #f1e6d5;
+  --cream: #faf6ef;
   --mocha: #795548;
   --white: #faf3e8;
   --muted: #705d52;
+  --nav-text: #6e5b50;
+  --tagline: #7a665a;
+  --badge-text: #fffaf5;
   --line: #d6c3ac;
   --green: #55705a;
   font-family: "DM Sans", sans-serif;
@@ -32,7 +35,9 @@
   body {
     min-width: 320px;
     min-height: 100vh;
-    background: var(--cream);
+    background:
+      radial-gradient(circle at 85% -10%, rgba(184, 121, 69, 0.08), transparent 45%),
+      linear-gradient(180deg, #fbf7f1 0%, #faf6ef 100%);
     scroll-behavior: smooth;
   }
 
@@ -91,19 +96,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 32px;
-  background: rgba(222, 203, 178, 0.96);
-  border-bottom: 1px solid rgba(59, 36, 24, 0.16);
+  background: rgba(250, 246, 239, 0.9);
+  border-bottom: 1px solid rgba(59, 36, 24, 0.1);
   position: sticky;
   top: 0;
   z-index: 30;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px) saturate(115%);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
   transition: height 0.25s ease, padding 0.25s ease, gap 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
 .site-header.scrolled {
   height: 64px;
-  background: rgba(216, 196, 169, 0.98);
-  box-shadow: 0 6px 20px rgba(36, 22, 15, 0.1);
+  background: rgba(250, 246, 239, 0.97);
+  box-shadow: 0 8px 30px rgba(36, 22, 15, 0.07);
 }
 
 .brand-logo {
@@ -156,6 +162,10 @@
   transition: font-size 0.25s ease, letter-spacing 0.25s ease;
 }
 
+.site-header .brand small {
+  color: var(--tagline);
+}
+
 .brand small {
   font-size: 9.5px;
   letter-spacing: 0.2em;
@@ -184,7 +194,7 @@
 .main-nav button {
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--nav-text);
   font-size: 13px;
   font-weight: 600;
   position: relative;
@@ -216,7 +226,7 @@
   display: grid;
   place-items: center;
   background: var(--caramel);
-  color: white;
+  color: var(--badge-text);
   font-size: 10px;
 }
 
